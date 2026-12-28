@@ -59,6 +59,10 @@ describe('Regression: Optional Accessories Initialization & Authoritative Budget
     });
   });
 
+  after(async () => {
+    sessionManager.cleanUpExpiredSessions(5 * 60 * 1000); // 5 minutes
+  })
+
   // 1 & 2. Optional accessories initialize unchecked and absent from basket initially (Scenario A)
   it('1 & 2. Scenario A: Optional accessories initialize unchecked and absent from basket (laptop only)', async () => {
     const sessionId = 'test_acc_flow_scenario_a';
@@ -70,7 +74,7 @@ describe('Regression: Optional Accessories Initialization & Authoritative Budget
     assert.equal(res.state, 'VALID_MATCH');
     assert.equal(res.recommendation?.recommended_laptop?.product.sku, 'NX-LP-CARBON14-13');
     assert.equal(res.recommendation?.recommended_laptop?.product.price_inr, 69499);
-    
+
     // Authoritative basket has 0 accessories
     assert.deepEqual(res.recommendation?.accessories, []);
     assert.equal(res.recommendation?.total_price_inr, 69499);
@@ -79,6 +83,8 @@ describe('Regression: Optional Accessories Initialization & Authoritative Budget
 
     // Session selected accessory SKUs is empty
     const session = sessionManager.getSession(sessionId);
+    assert.ok(session, 'Session should exist');
+
     assert.deepEqual(session?.selected_accessory_skus, []);
 
     // Proactive add-ons are identified as compatible but NOT selected

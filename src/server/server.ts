@@ -115,15 +115,19 @@ export function createServer(options: ServerOptions = {}) {
         try {
           const payload = JSON.parse(body || '{}');
           const sku = payload.sku;
-          const included = typeof payload.included === 'boolean' ? payload.included : undefined;
-
           if (!sku || typeof sku !== 'string') {
             res.writeHead(400, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'Field "sku" is required.' }));
             return;
           }
 
-          const result = sessionManager.toggleAccessory(sessionId, sku, included);
+          if (typeof payload.included !== 'boolean') {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Field "included" is required and must be a boolean.' }));
+            return;
+          }
+
+          const result = sessionManager.toggleAccessory(sessionId, sku, payload.included);
           if (!result.success) {
             res.writeHead(400, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: result.error }));
@@ -633,8 +637,18 @@ export function createServer(options: ServerOptions = {}) {
     }
 
     // Static File Serving
-    let filePath = pathname === '/' ? path.join(PUBLIC_DIR, 'index.html') : path.join(PUBLIC_DIR, pathname);
-    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    let decodedPathname = pathname;
+    try {
+      decodedPathname = decodeURIComponent(pathname);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Malformed URL path' }));
+      return;
+    }
+    const relativePath = decodedPathname === '/' ? 'index.html' : decodedPathname.replace(/^[/\\]+/, '');
+    const filePath = path.resolve(PUBLIC_DIR, relativePath);
+    const isInsidePublic = filePath.startsWith(PUBLIC_DIR + path.sep);
+    if (isInsidePublic && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       const ext = path.extname(filePath).toLowerCase();
       const contentTypes: Record<string, string> = {
         '.html': 'text/html; charset=utf-8',

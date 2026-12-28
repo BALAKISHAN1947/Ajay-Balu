@@ -341,8 +341,8 @@ function renderRecommendation(rec) {
   const margin = rec.budget_margin_inr;
   const marginLabel = (typeof margin === 'number' && isFinite(margin))
     ? (margin >= 0
-        ? `₹${margin.toLocaleString('en-IN')} under budget`
-        : `₹${Math.abs(margin).toLocaleString('en-IN')} over budget`)
+      ? `₹${margin.toLocaleString('en-IN')} under budget`
+      : `₹${Math.abs(margin).toLocaleString('en-IN')} over budget`)
     : 'Budget margin unavailable';
   const reasons = [
     `Highest-scoring hard-constraint match — deterministic utility score: ${safeScore.toFixed(2)}/100`,
@@ -545,7 +545,7 @@ function updateBundleSummary(lineItems, total, budget, margin) {
 
   const isAboveBudget = hasBudget && total > budget;
   const delta = hasBudget ? Math.abs(total - budget) : 0;
-  
+
   if (isAboveBudget) {
     budgetMarginVal.textContent = `₹${delta.toLocaleString('en-IN')} above original budget`;
     budgetMarginVal.className = 'cyan-text';
@@ -797,6 +797,7 @@ function updatePaymentState(state, desc, details) {
       paymentActionBox.classList.add('hidden');
       break;
     case 'PAYMENT_SUCCESS':
+
     case 'CONFIRMED':
       paymentStatusIcon.textContent = '✅';
       paymentStatusTitle.textContent = 'PAYMENT SUCCESSFUL ✓';
@@ -929,7 +930,7 @@ async function handleProceedPayment() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ session_id: currentSessionId, reason: 'Modal closed by customer' })
             });
-          } catch {}
+          } catch { }
           updatePaymentState('CANCELLED', 'Payment was not completed. Your selected basket is preserved. You can retry.');
         }
       },
@@ -955,7 +956,7 @@ async function handleProceedPayment() {
               reason: response.error?.description || 'Transaction declined'
             })
           });
-        } catch {}
+        } catch { }
         updatePaymentState('PAYMENT_FAILED', 'Payment failed. Your selected basket is preserved.');
       });
       rzp.open();
@@ -1603,9 +1604,9 @@ function renderIntentsTable(results, filterGroup = 'all') {
   const filtered = filterGroup === 'all'
     ? results
     : results.filter((r) => {
-        const g = r.group || r.intent?.group || r.intent?.customer_workload_group;
-        return g === filterGroup;
-      });
+      const g = r.group || r.intent?.group || r.intent?.customer_workload_group;
+      return g === filterGroup;
+    });
 
   if (filtered.length === 0) {
     intentsTableBody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 2rem; color: var(--text-muted);">No intents found for workload group "${escapeHtml(filterGroup)}".</td></tr>`;
@@ -2223,17 +2224,17 @@ function renderExperimentComparison(comparison) {
     </div>
     <div class="transitions-grid">
       ${outcomeTransitions.length === 0
-        ? `<div class="empty-state-notice" style="grid-column:1/-1;">
+      ? `<div class="empty-state-notice" style="grid-column:1/-1;">
              0 verified intent transitions recorded. All 100 buyer intents produced the same outcome in both catalog versions.
              <br/><span style="color:#94a3b8;font-size:0.8rem;">If you expected transitions, verify that the approved fix resolves a hard constraint that blocked a LOST intent. SKU-only upgrades are excluded by design.</span>
            </div>`
-        : outcomeTransitions.map((t) => {
-            const beforeOutcome = t.before_outcome || t.before_status || 'LOST';
-            const afterOutcome = t.after_outcome || t.after_status || 'WON';
-            const beforeCls = String(beforeOutcome).toLowerCase();
-            const afterCls = String(afterOutcome).toLowerCase();
-            const causedBy = t.caused_by_fix_id ? `<div style="font-size:0.72rem;color:#94a3b8;">Caused by: <span class="mono">${escapeHtml(t.caused_by_fix_id)}</span></div>` : '';
-            return `
+      : outcomeTransitions.map((t) => {
+        const beforeOutcome = t.before_outcome || t.before_status || 'LOST';
+        const afterOutcome = t.after_outcome || t.after_status || 'WON';
+        const beforeCls = String(beforeOutcome).toLowerCase();
+        const afterCls = String(afterOutcome).toLowerCase();
+        const causedBy = t.caused_by_fix_id ? `<div style="font-size:0.72rem;color:#94a3b8;">Caused by: <span class="mono">${escapeHtml(t.caused_by_fix_id)}</span></div>` : '';
+        return `
               <div class="transition-card">
                 <div class="transition-badge-row">
                   <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(t.benchmark_id)}</span>
@@ -2251,7 +2252,7 @@ function renderExperimentComparison(comparison) {
                 ${causedBy}
               </div>
             `;
-          }).join('')}
+      }).join('')}
     </div>
   `;
 }

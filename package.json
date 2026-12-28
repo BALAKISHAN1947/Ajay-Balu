@@ -4,8 +4,11 @@
   "description": "AgentReady: Deterministic AI Commerce Decision Engine for Nexora Technologies (Track 01)",
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
+    "dev": "node --experimental-strip-types --watch src/server/server.ts",
     "start": "node --experimental-strip-types src/server/server.ts",
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "demo": "node --experimental-strip-types src/demo/runDemo.ts",
     "demo:agent": "node --experimental-strip-types src/demo/runAgentDemo.ts",
     "demo:customer": "node --experimental-strip-types src/demo/runCustomerDemo.ts"

@@ -75,8 +75,8 @@ export class DeterministicNLUProvider implements ILLMProvider {
         }
       }
       // 4. Brand reference: "the lenovo one", "the apple one"
-      else if (/\b(apple|lenovo|dell|hp|asus|nexora)\b/i.test(lower)) {
-        const brandMatch = lower.match(/\b(apple|lenovo|dell|hp|asus|nexora)\b/i);
+      else if (/\b(apple|lenovo|dell|hp|asus|acer|samsung|nexora)\b/i.test(lower)) {
+        const brandMatch = lower.match(/\b(apple|lenovo|dell|hp|asus|acer|samsung|nexora)\b/i);
         const brand = brandMatch ? brandMatch[1].toLowerCase() : '';
         const candidateList = [
           ...(res.comparison_options || []),
@@ -311,10 +311,14 @@ export class DeterministicNLUProvider implements ILLMProvider {
       : `Exceeds your budget limit of ₹${engineResult.budget_ceiling_inr.toLocaleString('en-IN')} by ₹${Math.abs(engineResult.budget_margin_inr).toLocaleString('en-IN')}`;
 
     let requestedNotice = '';
-    const nonExistentMatch = userQuery.match(/\b(apple\s+pro\s*max|pro\s*max|macbook\s*pro|macbook\s*air|thinkpad|xps)\b/i);
-    if (nonExistentMatch) {
-      const term = nonExistentMatch[0];
-      requestedNotice = `I couldn't find a laptop named '${term}' in the verified catalog. I found these verified options that match your preferences:\n\n`;
+    const modelQueryMatch = userQuery.match(/\b(apple\s+pro\s*max|pro\s*max|macbook\s*pro|macbook\s*air|thinkpad|xps)\b/i);
+    if (modelQueryMatch) {
+      const term = modelQueryMatch[0];
+      const normalizedTerm = term.replace(/\s+/g, ' ').toLowerCase();
+      const normalizedLaptopName = laptop.name.replace(/\s+/g, ' ').toLowerCase();
+      if (!normalizedLaptopName.includes(normalizedTerm)) {
+        requestedNotice = `I couldn't find a laptop named '${term}' in the verified catalog. I found these verified options that match your preferences:\n\n`;
+      }
     }
 
     return `${requestedNotice}Based on your request, the best verified match is the **${laptop.name}** (SKU: ${laptop.sku}, Variant: ${locked.variant_id}).

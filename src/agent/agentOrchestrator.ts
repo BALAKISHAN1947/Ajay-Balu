@@ -1165,7 +1165,7 @@ export class AgentOrchestrator {
       };
 
       this.sessionManager.recordAgentResponse(sessionId, response);
-      session.selected_accessory_skus = [];
+      response.selected_accessory_skus = [...session.selected_accessory_skus];
       return response;
     }
 
@@ -1251,6 +1251,7 @@ export class AgentOrchestrator {
     };
 
     this.sessionManager.recordAgentResponse(sessionId, response);
+    response.selected_accessory_skus = [...session.selected_accessory_skus];
     return response;
   }
 }

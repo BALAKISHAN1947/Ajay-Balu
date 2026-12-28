@@ -46,6 +46,26 @@ export class SessionManager {
     return this.sessions.get(sessionId);
   }
 
+  /**
+   * Removes sessions that have not been updated within `maxAgeMs`.
+   * Returns the number of expired sessions deleted.
+   */
+  public cleanUpExpiredSessions(maxAgeMs: number): number {
+    if (typeof maxAgeMs !== 'number' || !Number.isFinite(maxAgeMs) || maxAgeMs < 0) {
+      throw new Error('maxAgeMs must be a non-negative finite number.');
+    }
+    const cutoff = Date.now() - maxAgeMs;
+    let removed = 0;
+    for (const [id, session] of this.sessions.entries()) {
+      const updatedAtMs = Date.parse(session.updated_at);
+      if (Number.isFinite(updatedAtMs) && updatedAtMs < cutoff) {
+        this.sessions.delete(id);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
   public addAuditEvent(
     sessionId: string,
     type: AuditEvent['type'],
