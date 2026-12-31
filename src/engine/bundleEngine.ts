@@ -104,7 +104,9 @@ export function buildDeterministicBundle(
         budget_margin_inr: isFinite(budgetCeiling) ? budgetCeiling - runningTotal : 0,
         compatibility_evidence: compatibilityEvidence,
         accessory_rejections: accessoryRejections,
-        failure_reason: `No compatible in-stock mouse found within budget limit (₹${budgetCeiling}).`
+        failure_reason: isFinite(budgetCeiling)
+          ? `No compatible in-stock mouse found within budget limit (₹${budgetCeiling}).`
+          : 'No compatible in-stock mouse found.'
       };
     }
 
@@ -178,12 +180,14 @@ export function buildDeterministicBundle(
         selected_laptop: laptop,
         selected_accessories: [],
         itemized_line_items: [],
-        total_price_inr: runningTotal,
+        total_price_inr: laptop.price_inr,
         budget_ceiling_inr: rawCeiling ?? 0,
-        budget_margin_inr: isFinite(budgetCeiling) ? budgetCeiling - runningTotal : 0,
+        budget_margin_inr: isFinite(budgetCeiling) ? budgetCeiling - laptop.price_inr : 0,
         compatibility_evidence: compatibilityEvidence,
         accessory_rejections: accessoryRejections,
-        failure_reason: `No compatible in-stock bag found within budget limit (₹${budgetCeiling}).`
+        failure_reason: isFinite(budgetCeiling)
+          ? `No compatible in-stock bag found within budget limit (₹${budgetCeiling}).`
+          : 'No compatible in-stock bag found.'
       };
     }
 
@@ -261,19 +265,19 @@ export function evaluateProactiveCrossSells(
 
     if (compatibleMice.length > 0) {
       // Prioritize same-brand in-budget candidate first, then general in-budget, then closest
-      const sameBrandInBudget = maxBudget
+      const sameBrandInBudget = maxBudget !== undefined
         ? compatibleMice.find((c) => c.mouse.brand.toLowerCase().trim() === targetBrand && laptop.price_inr + c.mouse.price_inr <= maxBudget)
         : compatibleMice.find((c) => c.mouse.brand.toLowerCase().trim() === targetBrand);
 
-      const inBudgetMouse = maxBudget
+      const inBudgetMouse = maxBudget !== undefined
         ? compatibleMice.find((c) => laptop.price_inr + c.mouse.price_inr <= maxBudget)
         : compatibleMice[0];
 
       const selected = sameBrandInBudget || inBudgetMouse || compatibleMice[0];
       const mouse = selected.mouse;
       const newTotal = laptop.price_inr + mouse.price_inr;
-      const isWithinBudget = maxBudget ? newTotal <= maxBudget : true;
-      const budgetDelta = maxBudget && newTotal > maxBudget ? newTotal - maxBudget : undefined;
+      const isWithinBudget = maxBudget !== undefined ? newTotal <= maxBudget : true;
+      const budgetDelta = maxBudget !== undefined && newTotal > maxBudget ? newTotal - maxBudget : undefined;
       const state = isWithinBudget ? 'ELIGIBLE_CROSS_SELL' : 'COMPATIBLE_BUT_OVER_BUDGET';
 
       const isSameBrand = mouse.brand.toLowerCase().trim() === targetBrand;
@@ -324,19 +328,19 @@ export function evaluateProactiveCrossSells(
     }
 
     if (compatibleBags.length > 0) {
-      const sameBrandInBudget = maxBudget
+      const sameBrandInBudget = maxBudget !== undefined
         ? compatibleBags.find((c) => c.bag.brand.toLowerCase().trim() === targetBrand && laptop.price_inr + c.bag.price_inr <= maxBudget)
         : compatibleBags.find((c) => c.bag.brand.toLowerCase().trim() === targetBrand);
 
-      const inBudgetBag = maxBudget
+      const inBudgetBag = maxBudget !== undefined
         ? compatibleBags.find((c) => laptop.price_inr + c.bag.price_inr <= maxBudget)
         : compatibleBags[0];
 
       const selected = sameBrandInBudget || inBudgetBag || compatibleBags[0];
       const bag = selected.bag;
       const newTotal = laptop.price_inr + bag.price_inr;
-      const isWithinBudget = maxBudget ? newTotal <= maxBudget : true;
-      const budgetDelta = maxBudget && newTotal > maxBudget ? newTotal - maxBudget : undefined;
+      const isWithinBudget = maxBudget !== undefined ? newTotal <= maxBudget : true;
+      const budgetDelta = maxBudget !== undefined && newTotal > maxBudget ? newTotal - maxBudget : undefined;
       const state = isWithinBudget ? 'ELIGIBLE_CROSS_SELL' : 'COMPATIBLE_BUT_OVER_BUDGET';
 
       const isSameBrand = bag.brand.toLowerCase().trim() === targetBrand;

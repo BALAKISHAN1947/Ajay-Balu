@@ -80,7 +80,7 @@ async function run() {
 
   console.log('Scenario 5 Turn 1:');
   console.log('  Status:', r5a.state, r5a.match_type);
-  const candSku = r5a.recommendation?.recommended_laptop?.product?.sku || r5a.recommendation?.closest_options?.[0]?.product?.sku;
+  const candSku = r5a.recommendation?.recommended_laptop?.product?.sku || r5a.recommendation?.constraint_analysis?.closest_options?.[0]?.sku;
   console.log('  Closest Option SKU:', candSku);
 
   let r5b = await fetch(baseUrl + '/api/v1/agent/message', {
@@ -112,7 +112,7 @@ async function run() {
   });
   console.log('  Razorpay checkout status (Base within budget):', checkoutReq1.status);
   let checkoutData1 = await checkoutReq1.json();
-  console.log('  Order created:', checkoutData1.order_id || checkoutData1.razorpay_order_id, 'Amount (paise):', checkoutData1.amount_paise);
+  console.log('  Order created:', checkoutData1.order_id || checkoutData1.razorpay_order_id, 'Amount (paise):', checkoutData1.amount);
   if (checkoutReq1.status !== 200 && checkoutReq1.status !== 201) {
     throw new Error('Scenario 6 Failed: Razorpay order creation failed for valid basket: ' + JSON.stringify(checkoutData1));
   }

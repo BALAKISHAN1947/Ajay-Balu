@@ -92,7 +92,7 @@ describe('Groq LLM Provider Integration (openai/gpt-oss-120b)', () => {
     const sessionId = `live_groq_conv_${Date.now()}`;
     // Turn 1: Over-constrained query with closest option / partial match
     const res1 = await orchestrator.processMessage('I need a coding laptop under 40000', sessionId);
-    const targetSku = res1.recommendation?.recommended_laptop?.product.sku || (res1.recommendation as any)?.closest_options?.[0]?.product?.sku;
+    const targetSku = res1.recommendation?.recommended_laptop?.product.sku || res1.recommendation?.constraint_analysis?.closest_options?.[0]?.sku;
     assert.ok(targetSku, 'Expected laptop candidate in partial match');
 
     // Turn 2: Natural conversational reference

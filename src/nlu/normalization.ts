@@ -99,7 +99,7 @@ export function normalizeBudget(text: string): ParsedBudget | null {
 
   // 0a. Check explicit negative budget
   const negativeMatch = text.match(/(?:^|[^\w])(?:₹|rs\.?|inr)?\s*-\s*(?:₹|rs\.?|inr)?\s*(\d+)/i) ||
-                        text.match(/\b(minus|negative)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
+                        text.match(/\b(?:minus|negative)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
   if (negativeMatch) {
     const num = parseInt(negativeMatch[1], 10);
     return {

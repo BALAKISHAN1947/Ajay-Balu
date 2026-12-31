@@ -387,6 +387,15 @@ export class OrderManager {
       return { success: false, order_id: '', status: 'ERROR', error: 'Order not found for given Razorpay Order ID.' };
     }
 
+    // Security check: prevent cross-session payment verification
+    if (order.session_id !== sessionId) {
+      sessionManager.addAuditEvent(sessionId, 'PAYMENT_SIGNATURE_REJECTED', {
+        reason: 'SESSION_MISMATCH',
+        razorpay_order_id
+      });
+      return { success: false, order_id: '', status: 'ERROR', error: 'Order does not belong to this session.' };
+    }
+
     // Idempotency: If order is already completed / paid, return success without re-processing
     if (order.status === 'PAID' || order.status === 'COMPLETED') {
       return {
@@ -561,12 +570,9 @@ export class OrderManager {
       return { success: false, processed: false, message: 'Invalid webhook signature.' };
     }
 
-    // 2. Check event idempotency
-    if (eventId) {
-      if (this.processedWebhookEvents.has(eventId)) {
-        return { success: true, processed: false, message: 'Duplicate webhook event ignored.' };
-      }
-      this.processedWebhookEvents.add(eventId);
+    // 2. Check event idempotency (before adding, validate payload JSON)
+    if (eventId && this.processedWebhookEvents.has(eventId)) {
+      return { success: true, processed: false, message: 'Duplicate webhook event ignored.' };
     }
 
     // 3. Parse JSON from raw body
@@ -575,6 +581,10 @@ export class OrderManager {
       payload = JSON.parse(typeof rawBody === 'string' ? rawBody : rawBody.toString('utf8'));
     } catch {
       return { success: false, processed: false, message: 'Invalid JSON payload.' };
+    }
+
+    if (eventId) {
+      this.processedWebhookEvents.add(eventId);
     }
 
     const eventName = payload.event;

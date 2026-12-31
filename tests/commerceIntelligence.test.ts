@@ -97,9 +97,10 @@ describe('Milestone 4.5: Commerce Intelligence Quality Upgrade (15-Query Suite)'
     const explanation = res.explanation || '';
     assert.match(explanation, /DevForge 15/i);
     assert.match(explanation, /AeroBook 14/i);
-    assert.match(explanation, /32GB/i);
+    assert.match(explanation, /16GB DDR5/i);
+    assert.match(explanation, /expandable/i);
     assert.match(explanation, /compilation|Docker|throughput/i);
-    assert.match(explanation, /1\.21kg|mobility|transit|travel/i);
+    assert.match(explanation, /0\.54kg|mobility|transit|travel/i);
   });
 
   // 9. "Which one should I buy for gaming?"

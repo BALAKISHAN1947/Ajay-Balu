@@ -117,8 +117,7 @@ export class RazorpayService {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(
-        `Razorpay Orders API returned HTTP ${response.status}: ${
-          (errorData as any)?.error?.description || response.statusText
+        `Razorpay Orders API returned HTTP ${response.status}: ${(errorData as any)?.error?.description || response.statusText
         }`
       );
     }

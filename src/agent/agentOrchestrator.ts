@@ -12,6 +12,7 @@ import { type ICatalogRepository, getCatalogRepository } from '../repository/cat
 import { SessionManager, getSessionManager } from '../session/sessionManager.ts';
 import { AgentTools } from '../tools/agentTools.ts';
 import { evaluateProactiveCrossSells } from '../engine/bundleEngine.ts';
+import { checkLaptopBagCompatibility, checkLaptopMouseCompatibility } from '../engine/compatibility.ts';
 import { normalizeBudget, normalizeRam, normalizeCategories, extractCategories } from '../nlu/normalization.ts';
 
 /**
@@ -285,9 +286,10 @@ export class AgentOrchestrator {
         }
 
         let finalState: AgentState = 'RECOMMENDATION_READY';
-        if (engineResult.status === 'VALID_MATCH') finalState = 'VALID_MATCH';
+        if (engineResult.status === 'SUCCESS' || engineResult.status === 'VALID_MATCH') finalState = 'VALID_MATCH';
         else if (engineResult.status === 'PARTIAL_MATCH') finalState = 'PARTIAL_MATCH';
-        else if (engineResult.status === 'NO_PRODUCT_MATCH') finalState = 'NO_PRODUCT_MATCH';
+        else if (engineResult.status === 'NO_MATCH' || engineResult.status === 'NO_PRODUCT_MATCH') finalState = 'NO_PRODUCT_MATCH';
+        else if (engineResult.status === 'NO_CATEGORY_MATCH') finalState = 'NO_CATEGORY_MATCH';
 
         const response: AgentResponse = {
           session_id: sessionId,
@@ -382,10 +384,7 @@ export class AgentOrchestrator {
           targetSku = proactiveMouse.sku;
         } else {
           const mice = this.repo.getMice().filter((m) => m.is_active && m.stock_quantity > 0);
-          const compatMouse = mice.find((m) => {
-            if (laptop.ports.usb_a_count === 0 && !m.bluetooth) return false;
-            return true;
-          });
+          const compatMouse = mice.find((m) => checkLaptopMouseCompatibility(laptop, m, session.current_intent || undefined).compatible);
           targetSku = compatMouse?.sku;
         }
       } else if (/\b(bag|backpack|sleeve)\b/i.test(lower)) {
@@ -394,7 +393,7 @@ export class AgentOrchestrator {
           targetSku = proactiveBag.sku;
         } else {
           const bags = this.repo.getBags().filter((b) => b.is_active && b.stock_quantity > 0);
-          const compatBag = bags.find((b) => b.target_laptop_size_inches >= laptop.display.size_inches);
+          const compatBag = bags.find((b) => checkLaptopBagCompatibility(laptop, b).compatible);
           targetSku = compatBag?.sku;
         }
       }
@@ -588,7 +587,7 @@ export class AgentOrchestrator {
       const brands = ['apple', 'lenovo', 'dell', 'hp', 'asus', 'acer', 'samsung'];
       for (const b of brands) {
         if (new RegExp(`\\b${b}\\b`, 'i').test(lower)) {
-          const brandLaptops = allLaptops.filter((l) => l.is_active && l.brand.toLowerCase() === b);
+          const brandLaptops = allLaptops.filter((l) => l.is_active && l.stock_quantity > 0 && l.brand.toLowerCase() === b);
           if (brandLaptops.length > 0) {
             const underBudget = (budgetCheck && typeof budgetCheck.amount === 'number') ? brandLaptops.filter(l => l.price_inr <= (budgetCheck.amount as number)) : brandLaptops;
             const chosen = underBudget[0] || brandLaptops[0];
@@ -684,26 +683,26 @@ export class AgentOrchestrator {
           `Based on your stated priorities (coding and daily travel), I recommend **${winner.name}** because:\n` +
           `1. **Portability:** It is ${(weightDiffG / 1000).toFixed(2)}kg lighter (${(winner.weight_g / 1000).toFixed(2)}kg vs ${(loser.weight_g / 1000).toFixed(2)}kg), which significantly eases daily commuting.\n` +
           `2. **Battery:** Its ${winner.battery.capacity_wh}Wh battery provides ${batteryDiffWh}Wh more capacity than ${loser.name} (${loser.battery.capacity_wh}Wh).\n` +
-          `3. **Ports:** Includes Thunderbolt 4 and dual USB-C charging.\n` +
+          `3. **Ports:** ${winner.ports.usb_c_count}x USB-C${winner.ports.usb_c_charging ? ' (with USB-C charging)' : ''}, ${winner.ports.usb_a_count}x USB-A${winner.ports.thunderbolt ? ', Thunderbolt 4' : ''}.\n` +
           `4. **Price:** Priced at ₹${winner.price_inr.toLocaleString('en-IN')} (₹${priceDiffInr.toLocaleString('en-IN')} lower than ${loser.name}).`;
 
         tradeOffDisclosure =
-          `**Trade-off to consider:** The ${winner.name}'s RAM (${winner.ram.capacity_gb}GB ${winner.ram.type}) is soldered and non-expandable, whereas ${loser.name} offers expandable DDR5 RAM slots and an H-series processor for heavier sustained multi-core compilation.`;
+          `**Trade-off to consider:** The ${winner.name}'s RAM (${winner.ram.capacity_gb}GB ${winner.ram.type}) is ${winner.ram.is_expandable ? 'expandable' : 'soldered and non-expandable'}, whereas ${loser.name} offers ${loser.ram.capacity_gb}GB ${loser.ram.type} (${loser.ram.is_expandable ? 'expandable' : 'soldered'}) RAM and a ${loser.processor.cores}-core ${loser.processor.model} processor.`;
       } else if (wantsCoding) {
-        // DevForge has 45W H-series CPU & expandable 32GB RAM vs AeroBook's 15W U-series CPU & soldered 16GB
         const devForgeCandidate = [prodA, prodB].find((p) => p.sku === 'NX-LP-DEV15-02');
         const aeroBookCandidate = [prodA, prodB].find((p) => p.sku === 'NX-LP-AERO14-01');
 
         if (devForgeCandidate && aeroBookCandidate) {
           winner = devForgeCandidate;
+          const weightDeltaKg = ((devForgeCandidate.weight_g - aeroBookCandidate.weight_g) / 1000).toFixed(2);
           winnerReason =
-            `For intensive coding, local containerization, and fast compilation at a desk, **${devForgeCandidate.name}** is the superior development machine:\n` +
-            `1. **Compilation Throughput:** Powered by a high-power 45W 8-core Intel Core i7-13700H, providing faster parallel builds and Docker execution than 15W ultrabook processors.\n` +
-            `2. **Memory Capacity & Expandability:** 32GB DDR5 RAM installed, with SO-DIMM slots expandable up to 64GB (vs 16GB soldered on ${aeroBookCandidate.name}).\n` +
-            `3. **Dual SSD Slots:** Supports secondary NVMe storage expansion for multiple OS boot or heavy datasets.`;
+            `For intensive coding, local containerization, and fast compilation at a desk, **${devForgeCandidate.name}** is the stronger development machine:\n` +
+            `1. **Compilation Throughput:** Powered by a ${devForgeCandidate.processor.cores}-core ${devForgeCandidate.processor.brand} ${devForgeCandidate.processor.model} H-series processor.\n` +
+            `2. **Memory Expandability:** ${devForgeCandidate.ram.capacity_gb}GB ${devForgeCandidate.ram.type} RAM installed (${devForgeCandidate.ram.is_expandable ? 'expandable' : 'soldered'}, vs ${aeroBookCandidate.ram.capacity_gb}GB ${aeroBookCandidate.ram.is_expandable ? 'expandable' : 'soldered'} on ${aeroBookCandidate.name}).\n` +
+            `3. **Storage Expandability:** ${devForgeCandidate.storage.capacity_gb}GB ${devForgeCandidate.storage.type} (${devForgeCandidate.storage.is_expandable ? 'expandable' : 'non-expandable'}).`;
 
           tradeOffDisclosure =
-            `**Trade-off to consider:** ${devForgeCandidate.name} weighs 1.82kg (0.61kg heavier than ${aeroBookCandidate.name}) and has a 54Wh battery (~7.5 hrs runtime), making it better suited for desk setups rather than all-day mobile transit.`;
+            `**Trade-off to consider:** ${devForgeCandidate.name} weighs ${(devForgeCandidate.weight_g / 1000).toFixed(2)}kg (${weightDeltaKg}kg heavier than ${aeroBookCandidate.name}) and has a ${devForgeCandidate.battery.capacity_wh}Wh battery (~${devForgeCandidate.battery.claimed_hours} hrs runtime), making it better suited for desk setups rather than all-day mobile transit.`;
         } else {
           winner = (prodA.ram.capacity_gb ?? 0) >= (prodB.ram.capacity_gb ?? 0) ? prodA : prodB;
           winnerReason =
@@ -727,7 +726,7 @@ export class AgentOrchestrator {
         `|---|---|---|\n` +
         `| **Price** | ₹${prodA.price_inr.toLocaleString('en-IN')} | ₹${prodB.price_inr.toLocaleString('en-IN')} |\n` +
         `| **RAM** | ${prodA.ram.capacity_gb}GB ${prodA.ram.type} (${prodA.ram.is_expandable ? 'Expandable' : 'Soldered'}) | ${prodB.ram.capacity_gb}GB ${prodB.ram.type} (${prodB.ram.is_expandable ? 'Expandable' : 'Soldered'}) |\n` +
-        `| **Graphics / GPU** | ${prodA.gpu ? `${prodA.gpu.model} (${prodA.gpu.vram_gb ? `${prodA.gpu.vram_gb}GB ${prodA.gpu.memory_type}` : 'Integrated'})` : 'Integrated'} | ${prodB.gpu ? `${prodB.gpu.model} (${prodB.gpu.vram_gb ? `${prodB.gpu.vram_gb}GB ${prodB.gpu.memory_type}` : 'Integrated'})` : 'Integrated'} |\n` +
+        `| **Graphics / GPU** | ${prodA.gpu ? `${prodA.gpu.model} (${prodA.gpu.vram_gb ? `${prodA.gpu.vram_gb}GB${prodA.gpu.memory_type ? ` ${prodA.gpu.memory_type}` : ''}` : 'Integrated'})` : 'Integrated'} | ${prodB.gpu ? `${prodB.gpu.model} (${prodB.gpu.vram_gb ? `${prodB.gpu.vram_gb}GB${prodB.gpu.memory_type ? ` ${prodB.gpu.memory_type}` : ''}` : 'Integrated'})` : 'Integrated'} |\n` +
         `| **Storage** | ${prodA.storage.capacity_gb}GB ${prodA.storage.type} | ${prodB.storage.capacity_gb}GB ${prodB.storage.type} |\n` +
         `| **Processor** | ${prodA.processor.cores}-Core ${prodA.processor.brand} ${prodA.processor.model} | ${prodB.processor.cores}-Core ${prodB.processor.brand} ${prodB.processor.model} |\n` +
         `| **Weight** | ${(prodA.weight_g / 1000).toFixed(2)}kg (${prodA.weight_g}g) | ${(prodB.weight_g / 1000).toFixed(2)}kg (${prodB.weight_g}g) |\n` +
@@ -952,8 +951,15 @@ export class AgentOrchestrator {
         obj.hard_constraints = {};
       }
 
-      // If hard_constraints.in_stock_only is undefined: set true
-      if (obj.hard_constraints.in_stock_only === undefined) {
+      // Normalize nullable optional fields returned by LLMs (e.g. Groq) to undefined
+      for (const field of ['max_total_budget', 'max_laptop_price', 'min_ram_gb', 'min_storage_gb', 'max_weight_g', 'gpu_model', 'min_vram_gb', 'requires_dedicated_gpu']) {
+        if (obj.hard_constraints[field] === null) {
+          delete obj.hard_constraints[field];
+        }
+      }
+
+      // If hard_constraints.in_stock_only is undefined or null: set true
+      if (obj.hard_constraints.in_stock_only == null) {
         obj.hard_constraints.in_stock_only = true;
       }
 
@@ -964,6 +970,9 @@ export class AgentOrchestrator {
         typeof obj.budget === 'object' &&
         !Array.isArray(obj.budget)
       ) {
+        if (obj.budget.total_ceiling === null) {
+          delete obj.budget.total_ceiling;
+        }
         if (typeof obj.budget.currency !== 'string') {
           obj.budget.currency = 'INR';
         }

@@ -2,6 +2,14 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 
+if (typeof (process as any).loadEnvFile === 'function') {
+  try {
+    (process as any).loadEnvFile();
+  } catch {
+    // .env is optional
+  }
+}
+
 const baseUrl = 'http://localhost:3000';
 
 async function testLiveFlow() {
@@ -107,7 +115,7 @@ async function testLiveFlow() {
   console.log('✔ Razorpay order created in Test Mode:');
   console.log('   Razorpay Order ID:', orderData.razorpay_order_id);
   console.log('   Amount in Paise:', orderData.amount, '(₹96,497.00)');
-  console.log('   Key ID:', orderData.key_id);
+  console.log('   Key ID:', orderData.razorpay_key_id);
 
   // 9. Razorpay Payment Callback: simulate customer completing payment in Razorpay modal
   const crypto = await import('node:crypto');

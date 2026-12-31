@@ -195,8 +195,11 @@ export class DeterministicDecisionEngine {
           : 'Accessories: None requested for this configuration.';
 
         // Factual justification templates
+        const ramClause = intent.hard_constraints.min_ram_gb !== undefined
+          ? `>=${intent.hard_constraints.min_ram_gb}GB RAM, `
+          : '';
         const reasons: string[] = [
-          `Highest scoring match (${candidate.total_score}/100) meeting all hard constraints (>=${intent.hard_constraints.min_ram_gb ?? 16}GB RAM, price within budget).`,
+          `Highest scoring match (${candidate.total_score}/100) meeting all hard constraints (${ramClause}price within budget).`,
           `Portability score ${candidate.component_scores.portability}/100: Lightweight ${(candidate.product.weight_g / 1000).toFixed(2)} kg chassis designed for daily metro/transit commute.`,
           `Battery score ${candidate.component_scores.battery}/100: ${candidate.product.battery.capacity_wh}Wh battery with fast charging provides ~${candidate.product.battery.claimed_hours} hours of developer runtime.`,
           accessoryReason

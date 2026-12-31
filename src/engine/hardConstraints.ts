@@ -409,21 +409,26 @@ export function analyzeConstraintFailures(
   }
 
   // GPU failure reporting
-  if (gpuModel !== undefined || requiresDedicated) {
-    const targetGpuDesc = gpuModel || 'dedicated graphics';
+  if (gpuModel !== undefined || minVram !== undefined || requiresDedicated) {
+    const targetGpuDesc = gpuModel || (minVram !== undefined ? `${minVram}GB+ VRAM` : 'dedicated graphics');
+    const matchesGpuConstraints = (l: LaptopProduct) => {
+      if (gpuModel && (!l.gpu || !l.gpu.model.toLowerCase().includes(gpuModel.toLowerCase()))) return false;
+      if (minVram !== undefined && (!l.gpu || l.gpu.vram_gb === null || l.gpu.vram_gb < minVram)) return false;
+      if (requiresDedicated && (!l.gpu || l.gpu.type !== 'dedicated')) return false;
+      return true;
+    };
     if (satisfyingGpuCount === 0) {
       failedConstraints.push('GPU_MODEL');
       failurePoints.push(`No laptop in the catalog has ${targetGpuDesc}.`);
     } else {
-      const satisfyingGpuAndBudget = activeLaptops.filter((l) => {
-        const meetsGpu = gpuModel ? l.gpu?.model.toLowerCase().includes(gpuModel.toLowerCase()) : l.gpu?.type === 'dedicated';
-        return meetsGpu && (maxBudget === undefined || l.price_inr <= maxBudget);
-      });
+      const satisfyingGpuAndBudget = activeLaptops.filter(
+        (l) => matchesGpuConstraints(l) && (maxBudget === undefined || l.price_inr <= maxBudget)
+      );
 
       if (satisfyingGpuAndBudget.length === 0 && maxBudget !== undefined) {
         failedConstraints.push('BUDGET_AND_GPU_COMBINATION');
         const cheapestWithGpu = activeLaptops
-          .filter((l) => (gpuModel ? l.gpu?.model.toLowerCase().includes(gpuModel.toLowerCase()) : l.gpu?.type === 'dedicated'))
+          .filter(matchesGpuConstraints)
           .sort((a, b) => a.price_inr - b.price_inr)[0];
         const gpuGap = cheapestWithGpu ? cheapestWithGpu.price_inr - maxBudget : 0;
         failurePoints.push(
@@ -479,9 +484,14 @@ export function analyzeConstraintFailures(
   }
 
   // Option A1: Cheapest option satisfying requested GPU
-  if ((gpuModel || requiresDedicated) && satisfyingGpuCount > 0) {
+  if ((gpuModel || minVram !== undefined || requiresDedicated) && satisfyingGpuCount > 0) {
     const satisfyingGpuLaptops = activeLaptops
-      .filter((l) => (gpuModel ? l.gpu?.model.toLowerCase().includes(gpuModel.toLowerCase()) : l.gpu?.type === 'dedicated'))
+      .filter((l) => {
+        if (gpuModel && (!l.gpu || !l.gpu.model.toLowerCase().includes(gpuModel.toLowerCase()))) return false;
+        if (minVram !== undefined && (!l.gpu || l.gpu.vram_gb === null || l.gpu.vram_gb < minVram)) return false;
+        if (requiresDedicated && (!l.gpu || l.gpu.type !== 'dedicated')) return false;
+        return true;
+      })
       .sort((a, b) => a.price_inr - b.price_inr);
 
     const cheapestGpu = satisfyingGpuLaptops[0];

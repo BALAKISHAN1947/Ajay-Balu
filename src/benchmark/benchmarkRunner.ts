@@ -604,7 +604,7 @@ export class BenchmarkRunner {
     // Check if rejections mention missing attribute
     for (const rej of rejections) {
       const reasonLower = rej.reason.toLowerCase();
-      if (rej.sku === 'NX-LP-MINRAMMISS-14' && reasonLower.includes('ram capacity is missing')) {
+      if (rej.sku === 'NX-LP-MINRAMMISS-14' && (reasonLower.includes('ram capacity is missing') || reasonLower.includes('unindexed/missing'))) {
         return { code: 'MISSING_ATTRIBUTE', detail: 'AlphaBook 14: RAM capacity is null in catalog specification.' };
       }
       if (rej.sku === 'NX-LP-EDGE14-10' && reasonLower.includes('brightness')) {

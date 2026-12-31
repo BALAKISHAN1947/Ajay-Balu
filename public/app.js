@@ -376,7 +376,7 @@ function renderRecommendation(rec) {
   topRejections.forEach((rej) => {
     const div = document.createElement('div');
     div.className = 'rejection-item';
-    div.innerHTML = `<div><strong>${rej.name || rej.sku}</strong> — Rule: <code>${rej.rule}</code></div><div class="rejection-reason">${rej.reason}</div>`;
+    div.innerHTML = `<div><strong>${escapeHtml(rej.name || rej.sku)}</strong> — Rule: <code>${escapeHtml(rej.rule)}</code></div><div class="rejection-reason">${escapeHtml(rej.reason)}</div>`;
     rejectionsList.appendChild(div);
   });
 
@@ -430,14 +430,14 @@ function renderProactiveAddOns(proactiveAddOns, currentAccessories) {
     card.className = 'accessory-card';
     card.innerHTML = `
       <div class="accessory-left" style="width: 100%;">
-        <input type="checkbox" class="accessory-checkbox proactive-checkbox" data-sku="${addon.sku}" ${isChecked ? 'checked' : ''} id="proactive-${addon.sku}" />
+        <input type="checkbox" class="accessory-checkbox proactive-checkbox" data-sku="${escapeHtml(addon.sku)}" ${isChecked ? 'checked' : ''} id="proactive-${escapeHtml(addon.sku)}" />
         <div class="accessory-info" style="width: 100%;">
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
-            <label for="proactive-${addon.sku}" class="accessory-name" style="font-weight: 700;">${addon.name}</label>
+            <label for="proactive-${escapeHtml(addon.sku)}" class="accessory-name" style="font-weight: 700;">${escapeHtml(addon.name)}</label>
             <span style="font-weight: 700; font-size: 0.88rem; color: #38bdf8;">+₹${addon.price_inr.toLocaleString('en-IN')}</span>
           </div>
-          <span class="accessory-compat-proof">✓ ${addon.compatibility_reason}</span>
-          <span class="accessory-hint" style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:2px;">${addon.relevance_reason}</span>
+          <span class="accessory-compat-proof">✓ ${escapeHtml(addon.compatibility_reason)}</span>
+          <span class="accessory-hint" style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:2px;">${escapeHtml(addon.relevance_reason)}</span>
         </div>
       </div>
     `;
@@ -466,11 +466,11 @@ function renderAccessories(accessories, checks) {
     card.className = 'accessory-card';
     card.innerHTML = `
       <div class="accessory-left">
-        <input type="checkbox" class="accessory-checkbox" data-sku="${acc.sku}" ${isChecked ? 'checked' : ''} id="acc-${acc.sku}" />
+        <input type="checkbox" class="accessory-checkbox" data-sku="${escapeHtml(acc.sku)}" ${isChecked ? 'checked' : ''} id="acc-${escapeHtml(acc.sku)}" />
         <div class="accessory-info">
-          <label for="acc-${acc.sku}" class="accessory-name">${acc.name}</label>
-          <span class="accessory-meta">SKU: ${acc.sku} • Stock: ${acc.stock_quantity}</span>
-          <span class="accessory-compat-proof">✓ ${chk ? chk.reason : 'Verified Compatible'}</span>
+          <label for="acc-${escapeHtml(acc.sku)}" class="accessory-name">${escapeHtml(acc.name)}</label>
+          <span class="accessory-meta">SKU: ${escapeHtml(acc.sku)} • Stock: ${escapeHtml(acc.stock_quantity)}</span>
+          <span class="accessory-compat-proof">✓ ${escapeHtml(chk ? chk.reason : 'Verified Compatible')}</span>
         </div>
       </div>
       <div class="accessory-price">₹${acc.price_inr.toLocaleString('en-IN')}</div>
@@ -516,13 +516,14 @@ async function toggleAccessoryBackend(sku, included, checkboxEl) {
     const hasLimit = rec.budget_ceiling_inr !== undefined && rec.budget_ceiling_inr !== null && rec.budget_ceiling_inr > 0 && isFinite(rec.budget_ceiling_inr);
     const isAboveBudget = hasLimit && rec.total_price_inr > rec.budget_ceiling_inr;
     const delta = hasLimit ? Math.abs(rec.total_price_inr - rec.budget_ceiling_inr) : 0;
+    const actionVerb = included ? 'Added to' : 'Removed from';
     if (isAboveBudget) {
       appendAgentMessage(
-        `Added to your selected order. Order total: ₹${rec.total_price_inr.toLocaleString('en-IN')} (Your selected order is ₹${delta.toLocaleString('en-IN')} above your original budget).`,
+        `${actionVerb} your selected order. Order total: ₹${rec.total_price_inr.toLocaleString('en-IN')} (Your selected order is ₹${delta.toLocaleString('en-IN')} above your original budget).`,
         'Order Updated'
       );
     } else {
-      appendAgentMessage(`Added to your selected order. Order total: ₹${rec.total_price_inr.toLocaleString('en-IN')}`, 'Order Updated');
+      appendAgentMessage(`${actionVerb} your selected order. Order total: ₹${rec.total_price_inr.toLocaleString('en-IN')}`, 'Order Updated');
     }
   } catch (err) {
     alert(`Failed to update accessory: ${err.message}`);
@@ -535,7 +536,7 @@ function updateBundleSummary(lineItems, total, budget, margin) {
   lineItems.forEach((it) => {
     const row = document.createElement('div');
     row.className = 'bundle-line-item';
-    row.innerHTML = `<span>${it.name}</span><strong>₹${it.price_inr.toLocaleString('en-IN')}</strong>`;
+    row.innerHTML = `<span>${escapeHtml(it.name)}</span><strong>₹${it.price_inr.toLocaleString('en-IN')}</strong>`;
     bundleLineItems.appendChild(row);
   });
 
@@ -616,30 +617,30 @@ function renderCompareModal(data) {
     <div class="compare-grid">
       <div class="compare-card winner">
         <span class="badge verified-badge">SELECTED CANDIDATE</span>
-        <h4 class="compare-card-title">${data.primary.name}</h4>
-        <p class="mono">${data.primary.sku}</p>
+        <h4 class="compare-card-title">${escapeHtml(data.primary.name)}</h4>
+        <p class="mono">${escapeHtml(data.primary.sku)}</p>
         <div style="margin-top: 0.5rem; font-size: 0.85rem;">
           <div>Price: <strong>₹${data.primary.price_inr.toLocaleString('en-IN')}</strong></div>
           <div>Weight: <strong>${primaryWeightKg} kg</strong></div>
-          <div>Battery: <strong>${data.primary.battery_wh} Wh</strong></div>
-          <div>Screen: <strong>${data.primary.screen_size_inch}"</strong></div>
+          <div>Battery: <strong>${escapeHtml(data.primary.battery_wh)} Wh</strong></div>
+          <div>Screen: <strong>${escapeHtml(data.primary.screen_size_inch)}"</strong></div>
         </div>
       </div>
       <div class="compare-card">
         <span class="badge category-badge">ALTERNATIVE</span>
-        <h4 class="compare-card-title">${data.alternative.name}</h4>
-        <p class="mono">${data.alternative.sku}</p>
+        <h4 class="compare-card-title">${escapeHtml(data.alternative.name)}</h4>
+        <p class="mono">${escapeHtml(data.alternative.sku)}</p>
         <div style="margin-top: 0.5rem; font-size: 0.85rem;">
           <div>Price: <strong>₹${data.alternative.price_inr.toLocaleString('en-IN')}</strong></div>
           <div>Weight: <strong>${altWeightKg} kg</strong></div>
-          <div>Battery: <strong>${data.alternative.battery_wh} Wh</strong></div>
-          <div>Screen: <strong>${data.alternative.screen_size_inch}"</strong></div>
+          <div>Battery: <strong>${escapeHtml(data.alternative.battery_wh)} Wh</strong></div>
+          <div>Screen: <strong>${escapeHtml(data.alternative.screen_size_inch)}"</strong></div>
         </div>
       </div>
     </div>
     <h4 class="subhead">Verified Factual Differences:</h4>
     <ul class="diff-list">
-      ${data.factual_differences.map((d) => `<li>${d}</li>`).join('')}
+      ${data.factual_differences.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
     </ul>
   `;
   compareModal.classList.remove('hidden');
@@ -685,16 +686,16 @@ function renderPurchaseReview(review) {
   reviewContent.innerHTML = `
     ${infoBanner}
     <div style="background: #090d16; padding: 1.25rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">
-      <h4 style="font-size: 1.1rem; color: #fff; margin-bottom: 0.5rem;">${review.primary_product.name}</h4>
+      <h4 style="font-size: 1.1rem; color: #fff; margin-bottom: 0.5rem;">${escapeHtml(review.primary_product.name)}</h4>
       <div style="display: flex; gap: 1rem; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.75rem;">
-        <span>SKU: <strong class="mono" style="color:#fff;">${review.primary_product.sku}</strong></span>
-        <span>Variant: <strong class="mono" style="color:#fff;">${review.primary_product.variant_id}</strong></span>
-        <span>Stock: <strong class="green-text">${review.primary_product.stock} units verified</strong></span>
+        <span>SKU: <strong class="mono" style="color:#fff;">${escapeHtml(review.primary_product.sku)}</strong></span>
+        <span>Variant: <strong class="mono" style="color:#fff;">${escapeHtml(review.primary_product.variant_id)}</strong></span>
+        <span>Stock: <strong class="green-text">${escapeHtml(review.primary_product.stock)} units verified</strong></span>
       </div>
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; font-size: 0.8rem; background: #111827; padding: 0.75rem; border-radius: 6px;">
-        <div>Memory: <strong>${review.primary_product.ram_summary}</strong></div>
-        <div>Storage: <strong>${review.primary_product.storage_summary}</strong></div>
-        <div>Battery: <strong>${review.primary_product.battery_wh}Wh</strong></div>
+        <div>Memory: <strong>${escapeHtml(review.primary_product.ram_summary)}</strong></div>
+        <div>Storage: <strong>${escapeHtml(review.primary_product.storage_summary)}</strong></div>
+        <div>Battery: <strong>${escapeHtml(review.primary_product.battery_wh)}Wh</strong></div>
       </div>
     </div>
 
@@ -703,8 +704,8 @@ function renderPurchaseReview(review) {
       ${review.accessories.length > 0 ? review.accessories.map((a) => `
         <div style="display: flex; justify-content: space-between; align-items: center; background: #111827; padding: 0.6rem 0.85rem; border-radius: 6px; font-size: 0.85rem;">
           <div>
-            <strong>${a.name}</strong> <span class="mono" style="font-size: 0.75rem; color: #64748b;">(${a.sku})</span>
-            <div style="font-size: 0.75rem; color: #a7f3d0;">✓ ${a.compatibility_reason}</div>
+            <strong>${escapeHtml(a.name)}</strong> <span class="mono" style="font-size: 0.75rem; color: #64748b;">(${escapeHtml(a.sku)})</span>
+            <div style="font-size: 0.75rem; color: #a7f3d0;">✓ ${escapeHtml(a.compatibility_reason)}</div>
           </div>
           <strong>₹${a.price_inr.toLocaleString('en-IN')}</strong>
         </div>
@@ -1058,7 +1059,7 @@ function appendAgentMessage(text, tag = 'Agent') {
   msg.innerHTML = `
     <div class="message-meta">
       <span class="agent-avatar">AI</span>
-      <span class="sender-name">Shopping Assistant • ${tag}</span>
+      <span class="sender-name">Shopping Assistant • ${escapeHtml(tag)}</span>
       <span class="time-stamp">Just now</span>
     </div>
     <div class="message-body">${formatMarkdown(text)}</div>
@@ -1257,7 +1258,7 @@ function renderBenchmarkStatus() {
           Benchmark failed. No new benchmark result was committed.
         </div>
         <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem;">
-          ${escapeHtml(prevText)}
+          ${prevText}
         </div>
         <details style="margin-top: 0.4rem; font-size: 0.78rem;">
           <summary style="cursor: pointer; color: #fca5a5; font-weight: 600;">View Technical Error Details</summary>
@@ -2042,7 +2043,7 @@ function renderExperimentComparison(comparison) {
   } else if (!hasOutcomeChanges) {
     const sign = oppDelta > 0 ? '+' : '';
     oppValueDeltaCell = `
-      <span class="delta-pill neutral" title="Attribution-only change">${sign}${formatInr(Math.abs(oppDelta))}</span>
+      <span class="delta-pill neutral" title="Attribution-only change">${sign}${formatInr(oppDelta)}</span>
       <span style="font-size:0.75rem;font-weight:600;color:#fcd34d;display:block;margin-top:0.25rem;">
         Modeled Catalog Opportunity Shift
       </span>
@@ -2053,7 +2054,7 @@ function renderExperimentComparison(comparison) {
   } else {
     const sign = oppDelta > 0 ? '+' : '';
     oppValueDeltaCell = `
-      <span class="delta-pill positive">${sign}${formatInr(Math.abs(oppDelta))}</span>
+      <span class="delta-pill positive">${sign}${formatInr(oppDelta)}</span>
       <span style="font-size:0.75rem;font-weight:600;color:#6ee7b7;display:block;margin-top:0.25rem;">
         Modeled Opportunity Value for Newly Won Intents (${outcomeTransitions.length} transition${outcomeTransitions.length !== 1 ? 's' : ''})
       </span>
